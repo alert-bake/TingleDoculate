@@ -135,10 +135,12 @@ def sanitize_html_fragment(rendered_html: str) -> str:
 def make_markdown_parser(
     markdown_config: dict | None = None,
     highlight_config: dict | None = None,
+    mermaid_config: dict | None = None,
 ) -> MarkdownIt:
     """Create the shared Markdown/HTMD parser used by every page."""
     markdown_config = markdown_config or {}
     highlight_config = highlight_config or {}
+    mermaid_config = mermaid_config or {}
     parser = MarkdownIt(
         "default",
         {
@@ -179,7 +181,7 @@ def make_markdown_parser(
     parser.block.ruler.before("fence", "kennel", kennel_rule, {"alt": ["paragraph", "reference", "blockquote", "list"]})
 
     def render_kennel_token(self, tokens, idx, options, env):
-        rendered = render_kennel(tokens[idx].info, tokens[idx].content)
+        rendered = render_kennel(tokens[idx].info, tokens[idx].content, mermaid_config)
         kennels = env.setdefault("_tingledoculate_kennels", [])
         placeholder = f"TINGLEKENNELINTERNAL{len(kennels)}END"
         kennels.append((placeholder, rendered))
