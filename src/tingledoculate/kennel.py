@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+from hashlib import sha1
 from html import escape
 import re
 
 
-_HEADER = re.compile(r"^(?:graph|flowchart)\s+TD\s*$", re.IGNORECASE)
-_EDGE = re.compile(r"^\s*(.*?)\s*-->\s*(?:\|([^|]*)\|\s*)?(.*?)\s*$")
+_HEADER = re.compile(r"^(?:graph|flowchart)\\s+TD\\s*$", re.IGNORECASE)
+_EDGE = re.compile(r"^\\s*(.*?)\\s*-->\\s*(?:\\|([^|]*)\\|\\s*)?(.*?)\\s*$")
 _NODE = re.compile(
-    r"^\s*([A-Za-z_][\w-]*)"
-    r"(?:\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\})?\s*$"
+    r"^\\s*([A-Za-z_][\\w-]*)"
+    r"(?:\\[([^\\]]*)\\]|\\(([^)]*)\\)|\\{([^}]*)\\})?\\s*$"
 )
 
 
@@ -20,6 +21,39 @@ def _node(value: str) -> tuple[str, str, str]:
     label = next((part for part in match.groups()[1:] if part is not None), node_id)
     shape = "round" if match.group(3) is not None else "diamond" if match.group(4) is not None else "rect"
     return node_id, label, shape
+
+
+def _edge_geometry(
+    start: tuple[float, float],
+    end: tuple[float, float],
+    node_width: float,
+    node_height: float,
+) -> tuple[str, float, float]:
+    """Route an orthogonal edge between the nearest facing node boundaries."""
+    sx, sy = start
+    ex, ey = end
+    scx, scy = sx + node_width / 2, sy + node_height / 2
+    ecx, ecy = ex + node_width / 2, ey + node_height / 2
+    dx, dy = ecx - scx, ecy - scy
+
+    if abs(dx) >= abs(dy):
+        # Same-row and predominantly horizontal connections leave/enter side walls.
+        direction = 1 if dx >= 0 else -1
+        x1 = sx + (node_width if direction > 0 else 0)
+        x2 = ex + (0 if direction > 0 else node_width)
+        y1, y2 = scy, ecy
+        middle_x = (x1 + x2) / 2
+        path = f"M{x1:g} {y1:g} H{middle_x:g} V{y2:g} H{x2:g}"
+        return path, middle_x, (y1 + y2) / 2
+
+    # Vertical connections leave/enter the top or bottom edge as appropriate.
+    direction = 1 if dy >= 0 else -1
+    x1, x2 = scx, ecx
+    y1 = sy + (node_height if direction > 0 else 0)
+    y2 = ey + (0 if direction > 0 else node_height)
+    middle_y = (y1 + y2) / 2
+    path = f"M{x1:g} {y1:g} V{middle_y:g} H{x2:g} V{y2:g}"
+    return path, (x1 + x2) / 2, middle_y
 
 
 def render_mermaid(source: str) -> str:
@@ -34,15 +68,13 @@ def render_mermaid(source: str) -> str:
 
     def add_node(raw: str) -> str:
         node_id, label, shape = _node(raw)
-        nodes.setdefault(node_id, {"label": label, "shape": shape})
-        if label != node_id or node_id not in nodes:
+        if node_id not in nodes or label != node_id:
             nodes[node_id] = {"label": label, "shape": shape}
         return node_id
 
     for line in lines[1:]:
         match = _EDGE.fullmatch(line)
         if not match:
-            # Standalone node declarations are valid too.
             add_node(line)
             continue
         left = add_node(match.group(1))
@@ -52,7 +84,7 @@ def render_mermaid(source: str) -> str:
     if not nodes:
         raise ValueError("The Mermaid diagram contains no nodes.")
 
-    # Assign vertical ranks. Cycles are kept on the same rank rather than looping forever.
+    # Assign vertical ranks. Cycles are bounded so layout cannot loop indefinitely.
     ids = list(nodes)
     rank = {node_id: 0 for node_id in ids}
     for _ in range(len(ids)):
@@ -86,35 +118,37 @@ def render_mermaid(source: str) -> str:
         for column, node_id in enumerate(layer):
             positions[node_id] = (start_x + column * (node_width + horizontal_gap), y)
 
+    marker_id = "kennel-arrow-" + sha1(source.encode("utf-8")).hexdigest()[:12]
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" class="kennel-diagram" role="img" '
         f'aria-label="Mermaid flowchart" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}">',
-        '<defs><marker id="kennel-arrow" markerWidth="8" markerHeight="8" '
-        'refX="7" refY="3" orient="auto"><path d="M0 0 L0 6 L8 3 z" '
-        'fill="currentColor"/></marker></defs>',
-        '<g class="kennel-edges" fill="none" stroke="currentColor" '
-        'stroke-width="1.6" marker-end="url(#kennel-arrow)">'
+        f'<defs><marker id="{marker_id}" markerWidth="8" markerHeight="8" '
+        'refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse">'
+        '<path d="M0 0 L0 6 L8 3 z" fill="currentColor"/></marker></defs>',
+        f'<g class="kennel-edges" fill="none" stroke="currentColor" '
+        f'stroke-width="1.6" marker-end="url(#{marker_id})">',
     ]
     for start, end, label in edges:
-        sx, sy = positions[start]
-        ex, ey = positions[end]
-        x1, y1 = sx + node_width / 2, sy + node_height
-        x2, y2 = ex + node_width / 2, ey
-        middle = (y1 + y2) / 2
-        parts.append(f'<path d="M{x1:g} {y1:g} V{middle:g} H{x2:g} V{y2:g}"/>')
+        path, label_x, label_y = _edge_geometry(
+            positions[start], positions[end], node_width, node_height
+        )
+        parts.append(f'<path d="{path}"/>')
         if label:
             parts.append(
-                f'<text class="kennel-edge-label" x="{(x1 + x2) / 2:g}" '
-                f'y="{middle - 7:g}" text-anchor="middle" fill="currentColor" '
+                f'<text class="kennel-edge-label" x="{label_x:g}" '
+                f'y="{label_y - 7:g}" text-anchor="middle" fill="currentColor" '
                 f'stroke="none">{escape(label)}</text>'
             )
-    parts.append("</g><g class=\"kennel-nodes\">")
+    parts.append("</g><g class=\\"kennel-nodes\\">")
     for node_id, node in nodes.items():
         x, y = positions[node_id]
         label = escape(node["label"])
         if node["shape"] == "diamond":
-            points = f"{x + node_width / 2:g},{y:g} {x + node_width:g},{y + node_height / 2:g} {x + node_width / 2:g},{y + node_height:g} {x:g},{y + node_height / 2:g}"
+            points = (
+                f"{x + node_width / 2:g},{y:g} {x + node_width:g},{y + node_height / 2:g} "
+                f"{x + node_width / 2:g},{y + node_height:g} {x:g},{y + node_height / 2:g}"
+            )
             parts.append(f'<polygon class="kennel-node kennel-diamond" points="{points}"/>')
         elif node["shape"] == "round":
             parts.append(
