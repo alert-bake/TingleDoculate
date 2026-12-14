@@ -344,16 +344,21 @@ The opening line can include a renderer identifier after the fence. The closing 
 
 ### Mermaid renderer
 
-The first built-in Kennel renderer is Mermaid. It currently supports a deliberately small subset:
+The built-in Kennel renderer delegates Mermaid parsing and layout to the official Mermaid CLI. This supports the diagram types and syntax implemented by the installed Mermaid version, rather than a TingleDoculate-specific subset.
 
-- `graph TD` and `flowchart TD` headers.
-- Rectangular nodes: `A[Label]`.
-- Rounded nodes: `A(Label)`.
-- Diamond nodes: `A{Label}`.
-- Directed arrows: `A --> B`.
-- Labeled directed arrows: `A -->|label| B`.
-- Standalone node declarations.
-- Mermaid comment lines beginning with `%%`.
+Mermaid is optional. Python-only projects can build normally without it, but a project containing a Mermaid kennel needs Node.js 22.12.0 or newer and the Mermaid CLI installed:
+
+```sh
+npm install --global @mermaid-js/mermaid-cli@12.2.0
+```
+
+The CLI's `mmdc` executable must be on `PATH`. Configure a custom executable or timeout if needed:
+
+```toml
+[mermaid]
+command = "mmdc"
+timeout = 60
+```
 
 Example:
 
@@ -366,11 +371,9 @@ flowchart TD
     Build --> Done([Done])
 |```
 
-Kennels are rendered into self-contained SVG during the build. The published website does not load Mermaid from a CDN and does not execute the Mermaid source in the visitor's browser.
+Kennels are rendered into static SVG during the build. TingleDoculate invokes Mermaid with strict security settings and HTML labels disabled, then sanitizes the generated SVG before embedding it. The published website does not load Mermaid from a CDN or execute Mermaid source in the visitor's browser. Node.js and the Mermaid CLI are build-time tools only.
 
-Unsupported renderer identifiers are displayed as escaped source. Unsupported Mermaid syntax produces an explanatory message and displays the source, rather than silently pretending the diagram was rendered.
-
-**Important:** this is not full Mermaid compatibility. It is a small built-in top-down flowchart renderer. Other Mermaid diagram families, directions, styling directives, subgraphs, and advanced syntax are not implemented.
+If the CLI is missing or Mermaid reports a syntax error, the generated page displays an explanatory message and the original source. Unsupported renderer identifiers remain escaped source.
 
 ## Syntax highlighting
 
@@ -565,7 +568,16 @@ TingleDoculate reads TOML configuration from `tingledoculate.toml` in the curren
 
 HTMD color and icon tags work regardless of this setting.
 
-### `[icons]`\n\n| Setting | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | Enable or disable HTMD icon tags. |\n| `default_set` | `"lucide"` | Default icon catalogue: `"lucide"` or `"material"`. |\n\n### `[highlight]`
+### `[icons]`\n\n| Setting | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | Enable or disable HTMD icon tags. |\n| `default_set` | `"lucide"` | Default icon catalogue: `"lucide"` or `"material"`. |\n\n### `[mermaid]`
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `command` | `"mmdc"` | Mermaid CLI executable name or path. |
+| `timeout` | `60` | Maximum render time per diagram, in seconds (clamped to 1–300). |
+
+Mermaid CLI is optional and is only required when a Mermaid Kennel is present.
+
+### `[highlight]`
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -664,7 +676,7 @@ TingleDoculate stores build metadata in:
 
 The cache records source hashes, page fingerprints, page titles, and search records. A page can be skipped when its source and global build fingerprint are unchanged, its generated HTML file still exists, and a cached search record is available.
 
-The global fingerprint includes site settings, theme settings, Markdown settings, highlighting settings, navigation, generated CSS, and generated JavaScript. Changes to these inputs invalidate pages so the output can be regenerated.
+The global fingerprint includes site settings, theme settings, Markdown settings, highlighting settings, Mermaid renderer settings, navigation, generated CSS, and generated JavaScript. Changes to these inputs invalidate pages so the output can be regenerated.
 
 Use `tingledoculate build --force` to bypass reuse and render every page. Use `tingledoculate clean` to remove both generated output and cache data.
 
@@ -702,7 +714,7 @@ Current limitations:
 
 - It is **not full GitHub Flavored Markdown**. Task-list checkboxes and automatic bare-URL linking are not implemented.
 - Typographer substitutions are disabled.
-- Mermaid support is limited to the built-in top-down flowchart subset described above. It is not the full Mermaid language.
+- Mermaid rendering requires the optional Mermaid CLI at build time. Supported syntax depends on the pinned CLI version.
 - Kennel renderer identifiers other than `mermaid` do not have renderers yet; their contents are shown as escaped source.
 - There is no plugin API or user-defined renderer registration system.
 - There is no automatic table of contents, heading permalink generation, or custom heading ID syntax.
