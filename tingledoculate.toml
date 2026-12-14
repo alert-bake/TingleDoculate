@@ -42,6 +42,9 @@ link_hover = "#263FAF"
 border = "#D9DCE3"
 code_background = "#F0F1F4"
 
+[mermaid]
+no_sandbox = true # GitHub-hosted Pages builds run Chromium without a usable sandbox.
+
 [icons]
 enabled = true
 default_set = "lucide" # "lucide" or "material"
