@@ -40,7 +40,7 @@ def _sanitize_svg(svg: str) -> str:
     # Also strip CSS resource loads before passing the document through nh3.
     svg = re.sub(r"@import\s+[^;]+;?", "", svg, flags=re.IGNORECASE)
     svg = re.sub(
-        r"url\\(\\s*(['\"]?)(?!#)[^)]+\\)",
+        r"url\(\s*(['"]?)(?!#)[^)]+\)",
         "none",
         svg,
         flags=re.IGNORECASE,
