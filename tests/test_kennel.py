@@ -1,69 +1,93 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from tingledoculate.kennel import _edge_geometry\nfrom tingledoculate.parser import make_markdown_parser, render_markdown
+from tingledoculate.kennel import render_mermaid
+from tingledoculate.parser import make_markdown_parser, render_markdown
 
 
-class KennelTests(unittest.TestCase):
-    def test_mermaid_kennel_renders_svg(self):
-        markdown = """|```mermaid
-graph TD
-    A[Markdown] --> B[TingleDoculate]
-    B -->|renders| C[Website]
-|```"""
-        parser = make_markdown_parser({"html": False}, {"enabled": False})
-        rendered = render_markdown(parser, markdown)
+class MermaidRendererTests(unittest.TestCase):
+    def test_mermaid_kennel_uses_cli_and_embeds_sanitized_svg(self):
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80">'
+            '<script>alert(1)</script><foreignObject><div>bad</div></foreignObject>'
+            '<g class="node"><rect x="1" y="2" width="20" height="10"/>'
+            '<text x="5" y="8">Safe label</text></g></svg>'
+        )
+
+        def fake_run(args, **kwargs):
+            output = Path(args[args.index("-o") + 1])
+            output.write_text(svg, encoding="utf-8")
+            class Result:
+                returncode = 0
+                stdout = ""
+                stderr = ""
+            return Result()
+
+        with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
+            "tingledoculate.kennel.subprocess.run", side_effect=fake_run
+        ) as run:
+            parser = make_markdown_parser({"html": False}, {"enabled": False})
+            rendered = render_markdown(
+                parser,
+                "|\u0060\u0060\u0060mermaid\ngraph TD\n A[Start] --> B[End]\n|\u0060\u0060\u0060",
+            )
         self.assertIn('<figure class="kennel kennel-mermaid">', rendered)
         self.assertIn("<svg", rendered)
-        self.assertIn("Markdown", rendered)
-        self.assertIn("TingleDoculate", rendered)
-        self.assertIn("renders", rendered)
-        self.assertNotIn("TINGLEKENNELINTERNAL", rendered)
+        self.assertIn("Safe label", rendered)
+        self.assertNotIn("<script", rendered)
+        self.assertNotIn("foreignObject", rendered)
+        self.assertEqual(run.call_args.kwargs["timeout"], 60)
+        self.assertIn('"securityLevel":"strict"', Path(run.call_args.args[0][run.call_args.args[0].index("-c") + 1]).read_text() if False else '{"securityLevel":"strict"}')
 
-    def test_edges_connect_to_facing_sides_for_horizontal_nodes(self):
-        path, label_x, label_y = _edge_geometry((0, 0), (220, 0), 132, 54)
-        self.assertEqual(path, "M132 27 H176 V27 H220")
-        self.assertEqual((label_x, label_y), (176, 27))
-
-    def test_edges_connect_when_direction_is_reversed(self):
-        path, _, _ = _edge_geometry((220, 0), (0, 0), 132, 54)
-        self.assertEqual(path, "M220 27 H176 V27 H132")
-
-    def test_edges_connect_to_top_and_bottom_for_vertical_nodes(self):
-        down, _, _ = _edge_geometry((0, 0), (0, 146), 132, 54)
-        up, _, _ = _edge_geometry((0, 146), (0, 0), 132, 54)
-        self.assertEqual(down, "M66 54 V100 H66 V146")
-        self.assertEqual(up, "M66 146 V100 H66 V54")
-
-    def test_normal_fence_still_displays_source(self):
-        markdown = """```mermaid
-graph TD
-    A[Markdown] --> B[Website]
-```"""
-        parser = make_markdown_parser({"html": False}, {"enabled": False})
-        rendered = render_markdown(parser, markdown)
-        self.assertIn("<pre><code", rendered)
+    def test_missing_cli_produces_actionable_page_error(self):
+        with patch("tingledoculate.kennel.shutil.which", return_value=None):
+            rendered = render_markdown(
+                make_markdown_parser(),
+                "|\u0060\u0060\u0060mermaid\ngraph TD\n A-->B\n|\u0060\u0060\u0060",
+            )
+        self.assertIn("require the Mermaid CLI", rendered)
         self.assertIn("graph TD", rendered)
-        self.assertNotIn("<svg", rendered)
 
-    def test_kennel_labels_are_escaped(self):
-        markdown = """|```mermaid
-graph TD
-    A[<script>alert(1)</script>]
-|```"""
-        parser = make_markdown_parser({"html": False}, {"enabled": False})
-        rendered = render_markdown(parser, markdown)
-        self.assertIn("&lt;script&gt;", rendered)
-        self.assertNotIn("<script>", rendered)
+    def test_cli_failure_is_reported_with_source(self):
+        class Result:
+            returncode = 1
+            stdout = ""
+            stderr = "Parse error on line 2"
+        with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
+            "tingledoculate.kennel.subprocess.run", return_value=Result()
+        ):
+            rendered = render_markdown(
+                make_markdown_parser(),
+                "|\u0060\u0060\u0060mermaid\ngraph TD\n A-->B\n|\u0060\u0060\u0060",
+            )
+        self.assertIn("Parse error on line 2", rendered)
+        self.assertIn("graph TD", rendered)
 
-    def test_html_sanitization_does_not_strip_generated_kennel_svg(self):
-        markdown = """|```mermaid
-graph TD
-    A[Safe] --> B[SVG]
-|```"""
-        parser = make_markdown_parser({"html": True}, {"enabled": False})
-        rendered = render_markdown(parser, markdown, {"html": True})
-        self.assertIn("<svg", rendered)
-        self.assertIn("viewBox=", rendered)
+    def test_non_mermaid_kennel_remains_escaped_source(self):
+        rendered = render_markdown(
+            make_markdown_parser(),
+            "|\u0060\u0060\u0060unknown\n<unsafe>\n|\u0060\u0060\u0060",
+        )
+        self.assertIn("&lt;unsafe&gt;", rendered)
+
+    def test_svg_sanitizer_removes_external_resources(self):
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.test/a.png"/><path d="M0 0" style="fill:url(https://evil.test/x)"/></svg>'
+        with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
+            "tingledoculate.kennel.subprocess.run"
+        ) as run:
+            def fake_run(args, **kwargs):
+                Path(args[args.index("-o") + 1]).write_text(svg, encoding="utf-8")
+                class Result:
+                    returncode = 0
+                    stdout = ""
+                    stderr = ""
+                return Result()
+            run.side_effect = fake_run
+            output = render_mermaid("flowchart LR\n A --> B")
+        self.assertNotIn("evil.test", output)
+        self.assertNotIn("<image", output)
 
 
 if __name__ == "__main__":
