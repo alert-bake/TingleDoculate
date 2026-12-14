@@ -1,3 +1,4 @@
+import html
 import unittest
 from pathlib import Path
 import json
@@ -35,7 +36,7 @@ class MermaidRendererTests(unittest.TestCase):
             parser = make_markdown_parser({"html": False}, {"enabled": False})
             rendered = render_markdown(
                 parser,
-                "|\u0060\u0060\u0060mermaid\ngraph TD\n A[Start] --> B[End]\n|\u0060\u0060\u0060",
+                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A[Start] --> B[End]\\n|\\u0060\\u0060\\u0060",
             )
         self.assertIn('<figure class="kennel kennel-mermaid">', rendered)
         self.assertIn("<svg", rendered)
@@ -64,7 +65,7 @@ class MermaidRendererTests(unittest.TestCase):
         with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
             "tingledoculate.kennel.subprocess.run", side_effect=fake_run
         ):
-            render_mermaid("flowchart TD\\n A --> B", {"no_sandbox": True})
+            render_mermaid("flowchart TD\\\\n A --> B", {"no_sandbox": True})
 
         self.assertEqual(
             observed["puppeteer"]["args"],
@@ -82,19 +83,20 @@ class MermaidRendererTests(unittest.TestCase):
         ):
             rendered = render_markdown(
                 make_markdown_parser(),
-                """|```mermaid
+                """|\x60\x60\x60mermaid
 graph TD
  A-->B
-|```""",
+|\x60\x60\x60""",
             )
-        self.assertIn("[mermaid].no_sandbox = true", rendered)
-        self.assertIn("disables Chromium's browser sandbox", rendered)
+        rendered_text = html.unescape(rendered)
+        self.assertIn("[mermaid].no_sandbox = true", rendered_text)
+        self.assertIn("disables Chromium's browser sandbox", rendered_text)
 
     def test_missing_cli_produces_actionable_page_error(self):
         with patch("tingledoculate.kennel.shutil.which", return_value=None):
             rendered = render_markdown(
                 make_markdown_parser(),
-                "|\u0060\u0060\u0060mermaid\ngraph TD\n A-->B\n|\u0060\u0060\u0060",
+                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A-->B\\n|\\u0060\\u0060\\u0060",
             )
         self.assertIn("require the Mermaid CLI", rendered)
         self.assertIn("graph TD", rendered)
@@ -109,7 +111,7 @@ graph TD
         ):
             rendered = render_markdown(
                 make_markdown_parser(),
-                "|\u0060\u0060\u0060mermaid\ngraph TD\n A-->B\n|\u0060\u0060\u0060",
+                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A-->B\\n|\\u0060\\u0060\\u0060",
             )
         self.assertIn("Parse error on line 2", rendered)
         self.assertIn("graph TD", rendered)
@@ -117,7 +119,7 @@ graph TD
     def test_non_mermaid_kennel_remains_escaped_source(self):
         rendered = render_markdown(
             make_markdown_parser(),
-            "|\u0060\u0060\u0060unknown\n<unsafe>\n|\u0060\u0060\u0060",
+            "|\\u0060\\u0060\\u0060unknown\\n<unsafe>\\n|\\u0060\\u0060\\u0060",
         )
         self.assertIn("&lt;unsafe&gt;", rendered)
 
@@ -134,7 +136,7 @@ graph TD
                     stderr = ""
                 return Result()
             run.side_effect = fake_run
-            output = render_mermaid("flowchart LR\n A --> B")
+            output = render_mermaid("flowchart LR\\n A --> B")
         self.assertNotIn("evil.test", output)
         self.assertNotIn("<image", output)
 
