@@ -17,7 +17,7 @@ from .parser import (
 from .theme import CSS, JS, render_page
 
 
-CACHE_VERSION = 5
+CACHE_VERSION = 6
 
 
 def _digest(value: bytes) -> str:
@@ -57,6 +57,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
     markdown_config = config.get("markdown", {})
     highlight_config = config.get("highlight", {})
     icon_config = config.get("icons", {})
+    mermaid_config = config.get("mermaid", {})
     source_dir = (root / site_config.get("source", "docs")).resolve()
     output_dir = (root / site_config.get("output", "site")).resolve()
     cache_dir = root / ".tingledoculate"
@@ -103,6 +104,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
                     "markdown": markdown_config,
                     "highlight": highlight_config,
                     "icons": icon_config,
+                    "mermaid": mermaid_config,
                     "nav": nav,
                 },
                 sort_keys=True,
@@ -120,7 +122,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
 
     site_title = str(site_config.get("title", "Documentation"))
     description = str(site_config.get("description", ""))
-    parser = make_markdown_parser(markdown_config, highlight_config)
+    parser = make_markdown_parser(markdown_config, highlight_config, mermaid_config)
     new_pages = {}
     search_pages = []
     rendered = skipped = 0
