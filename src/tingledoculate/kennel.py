@@ -38,14 +38,14 @@ def _sanitize_svg(svg: str) -> str:
     """Allow passive SVG primitives and remove unsafe or unsupported markup."""
     # The CLI is run with Mermaid's strict security mode and HTML labels disabled.
     # Also strip CSS resource loads before passing the document through nh3.
-    svg = re.sub(r"@import\\s+[^;]+;?", "", svg, flags=re.IGNORECASE)
+    svg = re.sub(r"@import\s+[^;]+;?", "", svg, flags=re.IGNORECASE)
     svg = re.sub(
         r"url\\(\\s*(['\"]?)(?!#)[^)]+\\)",
         "none",
         svg,
         flags=re.IGNORECASE,
     )
-    svg = re.sub(r"expression\\s*\\([^)]*\\)", "none", svg, flags=re.IGNORECASE)
+    svg = re.sub(r"expression\s*\([^)]*\)", "none", svg, flags=re.IGNORECASE)
     cleaned = nh3.clean(
         svg,
         tags=_SVG_TAGS,
