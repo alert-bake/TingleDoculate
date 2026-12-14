@@ -50,6 +50,7 @@ def _sanitize_svg(svg: str) -> str:
         svg,
         tags=_SVG_TAGS,
         attributes=_SVG_ATTRIBUTES,
+        clean_content_tags={"script"},
         strip_comments=True,
         link_rel=None,
     )
