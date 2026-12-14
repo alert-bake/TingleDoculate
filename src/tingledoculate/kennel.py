@@ -140,7 +140,7 @@ def render_mermaid(source: str) -> str:
                 f'y="{label_y - 7:g}" text-anchor="middle" fill="currentColor" '
                 f'stroke="none">{escape(label)}</text>'
             )
-    parts.append("</g><g class=\\"kennel-nodes\\">")
+    parts.append('</g><g class="kennel-nodes">')
     for node_id, node in nodes.items():
         x, y = positions[node_id]
         label = escape(node["label"])
