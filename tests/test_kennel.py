@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+import json
 from unittest.mock import patch
 
 from tingledoculate.kennel import render_mermaid
@@ -19,7 +20,6 @@ class MermaidRendererTests(unittest.TestCase):
 
         def fake_run(args, **kwargs):
             config_path = Path(args[args.index("-c") + 1])
-            import json
             observed_config.append(json.loads(config_path.read_text(encoding="utf-8")))
             output = Path(args[args.index("-o") + 1])
             output.write_text(svg, encoding="utf-8")
