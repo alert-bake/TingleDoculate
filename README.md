@@ -134,7 +134,23 @@ graph TD
 |```
 ```
 
-The first renderer supports Mermaid `graph TD` and `flowchart TD` diagrams with basic rectangular, rounded, and diamond nodes, directed arrows, and labeled edges. Diagrams are rendered to self-contained SVG during the build; the published site does not load Mermaid from a CDN or execute diagram source in the browser. Unsupported Mermaid syntax is shown with an explanatory message and its source.
+Mermaid diagrams are rendered by the official Mermaid CLI during the build. This supports the diagram types and syntax implemented by the installed Mermaid version, rather than a small TingleDoculate-specific subset. The generated SVG is embedded in the page; visitors do not load Mermaid from a CDN or execute diagram source in the browser.
+
+Mermaid is optional. Python-only projects can build normally without it, but a project containing a Mermaid kennel needs the Mermaid CLI installed. The CLI currently requires Node.js 22.12.0 or newer. Install and pin a CLI version in your build environment:
+
+```sh
+npm install --global @mermaid-js/mermaid-cli@12.2.0
+```
+
+The executable must be available as `mmdc` on `PATH`. If it has another name or location, configure it:
+
+```toml
+[mermaid]
+command = "mmdc"
+timeout = 60 # Maximum render time per diagram, in seconds.
+```
+
+TingleDoculate invokes Mermaid with strict security settings and HTML labels disabled, then sanitizes the SVG before embedding it. Rendering errors are shown in the generated page with the original diagram source, rather than silently producing a broken image. The Mermaid CLI and Node.js are build-time tools only; neither is required by the published website.
 
 Kennels are not ordinary code fences. A normal fence continues to display its source, even when its info string is `mermaid`.
 
