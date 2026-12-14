@@ -46,6 +46,47 @@ class MermaidRendererTests(unittest.TestCase):
         self.assertEqual(observed_config[0]["securityLevel"], "strict")
         self.assertFalse(observed_config[0]["htmlLabels"])
 
+    def test_no_sandbox_is_opt_in_and_passed_to_puppeteer(self):
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>ok</text></svg>'
+        observed = {}
+
+        def fake_run(args, **kwargs):
+            observed["args"] = args
+            puppeteer_path = Path(args[args.index("-p") + 1])
+            observed["puppeteer"] = json.loads(puppeteer_path.read_text(encoding="utf-8"))
+            Path(args[args.index("-o") + 1]).write_text(svg, encoding="utf-8")
+            class Result:
+                returncode = 0
+                stdout = ""
+                stderr = ""
+            return Result()
+
+        with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
+            "tingledoculate.kennel.subprocess.run", side_effect=fake_run
+        ):
+            render_mermaid("flowchart TD\\n A --> B", {"no_sandbox": True})
+
+        self.assertEqual(
+            observed["puppeteer"]["args"],
+            ["--no-sandbox", "--disable-setuid-sandbox"],
+        )
+        self.assertIn("-p", observed["args"])
+
+    def test_sandbox_failure_suggests_explicit_opt_in(self):
+        class Result:
+            returncode = 1
+            stdout = ""
+            stderr = "No usable sandbox! Failed to launch the browser process."
+        with patch("tingledoculate.kennel.shutil.which", return_value="/usr/bin/mmdc"), patch(
+            "tingledoculate.kennel.subprocess.run", return_value=Result()
+        ):
+            rendered = render_markdown(
+                make_markdown_parser(),
+                "|```mermaid\\ngraph TD\\n A-->B\\n|```",
+            )
+        self.assertIn("[mermaid].no_sandbox = true", rendered)
+        self.assertIn("disables Chromium's browser sandbox", rendered)
+
     def test_missing_cli_produces_actionable_page_error(self):
         with patch("tingledoculate.kennel.shutil.which", return_value=None):
             rendered = render_markdown(
