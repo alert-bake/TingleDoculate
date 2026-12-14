@@ -88,6 +88,7 @@ def render_mermaid(source: str, config: dict | None = None) -> str:
         input_path = directory / "diagram.mmd"
         output_path = directory / "diagram.svg"
         config_path = directory / "mermaid-config.json"
+        puppeteer_config_path = directory / "puppeteer-config.json"
         input_path.write_text(source, encoding="utf-8")
         config_path.write_text(
             json.dumps(mermaid_config, separators=(",", ":")),
@@ -100,6 +101,17 @@ def render_mermaid(source: str, config: dict | None = None) -> str:
             "-c", str(config_path),
             "-b", "transparent",
         ]
+        if settings.get("no_sandbox", False):
+            # Only opt into this for trusted diagrams in an isolated build
+            # environment. Chromium's sandbox is a security boundary.
+            puppeteer_config_path.write_text(
+                json.dumps(
+                    {"args": ["--no-sandbox", "--disable-setuid-sandbox"]},
+                    separators=(",", ":"),
+                ),
+                encoding="utf-8",
+            )
+            args.extend(["-p", str(puppeteer_config_path)])
         try:
             result = subprocess.run(
                 args,
@@ -118,6 +130,13 @@ def render_mermaid(source: str, config: dict | None = None) -> str:
         if result.returncode != 0:
             detail = (result.stderr or result.stdout or "No diagnostic output.").strip()
             detail = detail[-2000:]
+            if "No usable sandbox" in detail or "Failed to launch the browser process" in detail:
+                detail += (
+                    "\\nChromium could not initialize its sandbox. If this is a trusted, "
+                    "isolated documentation build, set [mermaid].no_sandbox = true. "
+                    "This disables Chromium's browser sandbox and should not be used "
+                    "when rendering untrusted diagrams."
+                )
             raise RuntimeError(f"Mermaid CLI failed (exit {result.returncode}): {detail}")
         if not output_path.is_file():
             raise RuntimeError("Mermaid CLI exited successfully but produced no SVG.")
