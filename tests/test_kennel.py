@@ -82,7 +82,10 @@ class MermaidRendererTests(unittest.TestCase):
         ):
             rendered = render_markdown(
                 make_markdown_parser(),
-                "|```mermaid\\ngraph TD\\n A-->B\\n|```",
+                """|```mermaid
+graph TD
+ A-->B
+|```""",
             )
         self.assertIn("[mermaid].no_sandbox = true", rendered)
         self.assertIn("disables Chromium's browser sandbox", rendered)
