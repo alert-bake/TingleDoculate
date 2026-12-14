@@ -1,6 +1,6 @@
 import unittest
 
-from tingledoculate.parser import make_markdown_parser, render_markdown
+from tingledoculate.kennel import _edge_geometry\nfrom tingledoculate.parser import make_markdown_parser, render_markdown
 
 
 class KennelTests(unittest.TestCase):
@@ -18,6 +18,21 @@ graph TD
         self.assertIn("TingleDoculate", rendered)
         self.assertIn("renders", rendered)
         self.assertNotIn("TINGLEKENNELINTERNAL", rendered)
+
+    def test_edges_connect_to_facing_sides_for_horizontal_nodes(self):
+        path, label_x, label_y = _edge_geometry((0, 0), (220, 0), 132, 54)
+        self.assertEqual(path, "M132 27 H176 V27 H220")
+        self.assertEqual((label_x, label_y), (176, 27))
+
+    def test_edges_connect_when_direction_is_reversed(self):
+        path, _, _ = _edge_geometry((220, 0), (0, 0), 132, 54)
+        self.assertEqual(path, "M220 27 H110 V27 H132")
+
+    def test_edges_connect_to_top_and_bottom_for_vertical_nodes(self):
+        down, _, _ = _edge_geometry((0, 0), (0, 146), 132, 54)
+        up, _, _ = _edge_geometry((0, 146), (0, 0), 132, 54)
+        self.assertEqual(down, "M66 54 V100 H66 V146")
+        self.assertEqual(up, "M66 146 V100 H66 V54")
 
     def test_normal_fence_still_displays_source(self):
         markdown = """```mermaid
