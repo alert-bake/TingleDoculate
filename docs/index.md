@@ -358,7 +358,17 @@ The CLI's `mmdc` executable must be on `PATH`. Configure a custom executable or 
 [mermaid]
 command = "mmdc"
 timeout = 60
+no_sandbox = false
 ```
+
+If Chromium reports `No usable sandbox` on a Linux host that blocks unprivileged user namespaces, you can explicitly opt out of Chromium's sandbox:
+
+```toml
+[mermaid]
+no_sandbox = true
+```
+
+**Security warning:** this passes `--no-sandbox` and `--disable-setuid-sandbox` to Chromium. Only enable it when building trusted documentation in an isolated environment. Do not use it to render diagrams from untrusted contributors or arbitrary user input. The default remains `false`.
 
 Example:
 
@@ -574,6 +584,7 @@ HTMD color and icon tags work regardless of this setting.
 |---|---|---|
 | `command` | `"mmdc"` | Mermaid CLI executable name or path. |
 | `timeout` | `60` | Maximum render time per diagram, in seconds (clamped to 1–300). |
+| `no_sandbox` | `false` | Disable Chromium's sandbox for trusted, isolated builds only. |
 
 Mermaid CLI is optional and is only required when a Mermaid Kennel is present.
 
