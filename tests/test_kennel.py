@@ -1,4 +1,3 @@
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -16,7 +15,12 @@ class MermaidRendererTests(unittest.TestCase):
             '<text x="5" y="8">Safe label</text></g></svg>'
         )
 
+        observed_config = []
+
         def fake_run(args, **kwargs):
+            config_path = Path(args[args.index("-c") + 1])
+            import json
+            observed_config.append(json.loads(config_path.read_text(encoding="utf-8")))
             output = Path(args[args.index("-o") + 1])
             output.write_text(svg, encoding="utf-8")
             class Result:
@@ -39,7 +43,8 @@ class MermaidRendererTests(unittest.TestCase):
         self.assertNotIn("<script", rendered)
         self.assertNotIn("foreignObject", rendered)
         self.assertEqual(run.call_args.kwargs["timeout"], 60)
-        self.assertIn('"securityLevel":"strict"', Path(run.call_args.args[0][run.call_args.args[0].index("-c") + 1]).read_text() if False else '{"securityLevel":"strict"}')
+        self.assertEqual(observed_config[0]["securityLevel"], "strict")
+        self.assertFalse(observed_config[0]["htmlLabels"])
 
     def test_missing_cli_produces_actionable_page_error(self):
         with patch("tingledoculate.kennel.shutil.which", return_value=None):
