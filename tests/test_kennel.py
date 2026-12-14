@@ -26,7 +26,7 @@ graph TD
 
     def test_edges_connect_when_direction_is_reversed(self):
         path, _, _ = _edge_geometry((220, 0), (0, 0), 132, 54)
-        self.assertEqual(path, "M220 27 H110 V27 H132")
+        self.assertEqual(path, "M220 27 H176 V27 H132")
 
     def test_edges_connect_to_top_and_bottom_for_vertical_nodes(self):
         down, _, _ = _edge_geometry((0, 0), (0, 146), 132, 54)
