@@ -148,7 +148,17 @@ The executable must be available as `mmdc` on `PATH`. If it has another name or 
 [mermaid]
 command = "mmdc"
 timeout = 60 # Maximum render time per diagram, in seconds.
+no_sandbox = false
 ```
+
+If Chromium reports `No usable sandbox` on a Linux host that blocks unprivileged user namespaces, you can explicitly opt out of Chromium's sandbox:
+
+```toml
+[mermaid]
+no_sandbox = true
+```
+
+**Security warning:** this disables Chromium's browser sandbox. Only enable it for trusted documentation in an isolated build environment. Do not use it when rendering diagrams from untrusted contributors or arbitrary user input. It is disabled by default.
 
 TingleDoculate invokes Mermaid with strict security settings and HTML labels disabled, then sanitizes the SVG before embedding it. Rendering errors are shown in the generated page with the original diagram source, rather than silently producing a broken image. The Mermaid CLI and Node.js are build-time tools only; neither is required by the published website.
 
