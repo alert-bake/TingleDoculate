@@ -36,7 +36,7 @@ class MermaidRendererTests(unittest.TestCase):
             parser = make_markdown_parser({"html": False}, {"enabled": False})
             rendered = render_markdown(
                 parser,
-                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A[Start] --> B[End]\\n|\\u0060\\u0060\\u0060",
+                f"|{{chr(96)*3}}mermaid\ngraph TD\n A[Start] --> B[End]\n|{{chr(96)*3}}",
             )
         self.assertIn('<figure class="kennel kennel-mermaid">', rendered)
         self.assertIn("<svg", rendered)
@@ -96,7 +96,7 @@ graph TD
         with patch("tingledoculate.kennel.shutil.which", return_value=None):
             rendered = render_markdown(
                 make_markdown_parser(),
-                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A-->B\\n|\\u0060\\u0060\\u0060",
+                f"|{{chr(96)*3}}mermaid\ngraph TD\n A-->B\n|{{chr(96)*3}}",
             )
         self.assertIn("require the Mermaid CLI", rendered)
         self.assertIn("graph TD", rendered)
@@ -111,7 +111,7 @@ graph TD
         ):
             rendered = render_markdown(
                 make_markdown_parser(),
-                "|\\u0060\\u0060\\u0060mermaid\\ngraph TD\\n A-->B\\n|\\u0060\\u0060\\u0060",
+                f"|{{chr(96)*3}}mermaid\ngraph TD\n A-->B\n|{{chr(96)*3}}",
             )
         self.assertIn("Parse error on line 2", rendered)
         self.assertIn("graph TD", rendered)
