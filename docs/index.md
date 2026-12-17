@@ -446,8 +446,18 @@ Special page behavior:
 - The first H1 heading becomes the page title.
 - If there is no H1, the filename is converted into a title by replacing hyphens and underscores with spaces and applying title casing.
 - Navigation is generated from discovered Markdown files, ordered by their relative paths.
+- Navigation can appear in the sidebar or in a full-width sitemap footer, selected in configuration.
 - Nested pages receive indentation in the navigation.
 - Navigation depth styling is capped at depth classes 0 through 3.
+
+Choose where the sitemap appears with `[navigation].position`:
+
+```toml
+[navigation]
+position = "footer" # "sidebar" (default) or "footer"
+```
+
+`sidebar` keeps the current navigation list under the search field. `footer` removes that list from the sidebar and renders the complete sitemap in a full-width footer after the page content. The site name, description, search field, and theme toggle remain in the sidebar. Nested-page indentation and relative links work in either position. Unknown values fall back to `sidebar`.
 
 TingleDoculate does not currently provide manual navigation ordering, custom labels, section grouping, or per-page navigation exclusion.
 
@@ -687,7 +697,7 @@ TingleDoculate stores build metadata in:
 
 The cache records source hashes, page fingerprints, page titles, and search records. A page can be skipped when its source and global build fingerprint are unchanged, its generated HTML file still exists, and a cached search record is available.
 
-The global fingerprint includes site settings, theme settings, Markdown settings, highlighting settings, Mermaid renderer settings, navigation, generated CSS, and generated JavaScript. Changes to these inputs invalidate pages so the output can be regenerated.
+The global fingerprint includes site settings, theme settings, navigation settings, Markdown settings, highlighting settings, Mermaid renderer settings, navigation entries, generated CSS, and generated JavaScript. Changes to these inputs invalidate pages so the output can be regenerated.
 
 Use `tingledoculate build --force` to bypass reuse and render every page. Use `tingledoculate clean` to remove both generated output and cache data.
 
