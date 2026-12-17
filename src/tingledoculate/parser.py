@@ -27,7 +27,7 @@ _ICON_TAG = re.compile(r'<icon="([^"<>]+)"(?:\s+set="(lucide|material)")?\s*/?>'
 _INLINE_CODE = re.compile(r"(\x60+)(.+?)(\1)")
 
 
-_READER_NAME_MACRO = re.compile(r"\\{\\{\\s*Reader\\.Name\\s*\\}\\}")
+_READER_NAME_MACRO = re.compile(r"\{\{\s*Reader\.Name\s*\}\}")
 
 
 def _expand_reader_name_macros(markdown: str) -> tuple[str, list[str]]:
@@ -38,7 +38,7 @@ def _expand_reader_name_macros(markdown: str) -> tuple[str, list[str]]:
     fence_size = 0
     for line in markdown.splitlines(keepends=True):
         stripped = line.lstrip()
-        fence = re.match(r"(?:\\|)?(\\x60{3,}|~{3,})", stripped)
+        fence = re.match(r"(?:\|)?(\x60{3,}|~{3,})", stripped)
         if fence:
             marker = fence.group(1)
             if not fence_char:
