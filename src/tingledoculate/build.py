@@ -58,6 +58,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
     highlight_config = config.get("highlight", {})
     icon_config = config.get("icons", {})
     mermaid_config = config.get("mermaid", {})
+    navigation_config = config.get("navigation", {})
     source_dir = (root / site_config.get("source", "docs")).resolve()
     output_dir = (root / site_config.get("output", "site")).resolve()
     cache_dir = root / ".tingledoculate"
@@ -106,6 +107,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
                     "icons": icon_config,
                     "mermaid": mermaid_config,
                     "nav": nav,
+                    "navigation": navigation_config,
                 },
                 sort_keys=True,
             )
@@ -146,7 +148,7 @@ def build(root: Path, config_path: Path | None = None, force: bool = False) -> d
             body = rewrite_markdown_links(render_markdown(parser, markdown, markdown_config, icon_config))
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(
-                render_page(title, site_title, description, body, nav, PurePosixPath(output_relative.as_posix()), theme_config),
+                render_page(title, site_title, description, body, nav, PurePosixPath(output_relative.as_posix()), theme_config, navigation_config),
                 encoding="utf-8",
             )
             search_record = {
