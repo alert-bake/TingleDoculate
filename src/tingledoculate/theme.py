@@ -234,6 +234,10 @@ def render_page(
     </a>
     <div class="reader-controls">
       <button class="reader-name" type="button" data-reader-name-button>Name yourself</button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to {'light' if default_mode == 'dark' else 'dark'} mode" title="Switch to {'light' if default_mode == 'dark' else 'dark'} mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"></path></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path></svg>
+        </button>
     </div>
   </header>
   <div class="layout">
