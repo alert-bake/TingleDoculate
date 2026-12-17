@@ -17,6 +17,7 @@ It is designed to keep the build pipeline understandable and the generated site 
 - HTMD color and icon tags, rendered as safe inline SVG
 - Kennels for rendered content blocks, starting with static Mermaid flowcharts
 - Pygments syntax highlighting with configurable styles
+- Full-width wiki header with optional `WikiBrand.png` branding and a browser-local `{{Reader.Name}}` display-name macro
 - Filesystem-derived navigation, configurable in the sidebar or a full-width footer
 - Relative Markdown links rewritten to generated HTML pages
 - Client-side search index
@@ -186,7 +187,7 @@ The `theme` value is a Pygments style name. Language guessing is disabled by def
 
 Set `[markdown].html = false` to disable raw HTML input. HTMD color tags remain available because they are a separate Markdown extension.
 
-Visitors can switch modes with the sun/moon button in the sidebar. Their choice is saved in browser local storage. If they have not chosen a mode before, `default_mode` is used.
+Visitors can switch modes with the sun/moon button in the sidebar. Their choice is saved in browser local storage. If they have not chosen a mode before, `default_mode` is used. The full-width header loads `docs/assets/WikiBrand.png` when present and otherwise displays the site title. Its **Name yourself** control stores a display name locally in the current browser; Markdown authors can print it with `{{Reader.Name}}`. This is not an account system.
 
 Build and preview:
 
