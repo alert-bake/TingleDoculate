@@ -126,6 +126,34 @@ class BuildTests(unittest.TestCase):
             self.assertIn("&lt;span&gt;raw HTML&lt;/span&gt;", page)
 
 
+    def test_wiki_header_reader_name_macro_and_brand_asset(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            docs = root / "docs"
+            (docs / "assets").mkdir(parents=True)
+            (docs / "assets" / "WikiBrand.png").write_bytes(b"brand fixture")
+            fence = chr(96) * 3
+            markdown = (
+                "# Welcome\n\nHello, {{Reader.Name}}.\n\n"
+                + chr(96) + "{{Reader.Name}}" + chr(96) + " stays literal.\n\n"
+                + fence + "md\n{{Reader.Name}}\n" + fence + "\n"
+            )
+            (docs / "index.md").write_text(markdown, encoding="utf-8")
+            (root / "tingledoculate.toml").write_text(
+                '[site]\ntitle = "Test Wiki"\nsource = "docs"\noutput = "site"\n'
+                '[navigation]\nposition = "footer"\n',
+                encoding="utf-8",
+            )
+            build(root)
+            page = (root / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('class="wiki-header"', page)
+            self.assertIn('src="./assets/WikiBrand.png"', page)
+            self.assertIn('data-reader-name-button', page)
+            self.assertIn('<span data-reader-name>Reader</span>', page)
+            self.assertIn('<code>{{Reader.Name}}</code>', page)
+            self.assertIn('tingledoculate-reader-name', page)
+            self.assertTrue((root / "site" / "assets" / "WikiBrand.png").is_file())
+
     def test_footer_navigation_is_configurable_and_keeps_nested_links(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
