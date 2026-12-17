@@ -201,6 +201,7 @@ def render_markdown(
     config = markdown_config or {}
     env: dict = {}
     icons: list[tuple[str, str]] = []
+    markdown, reader_placeholders = _expand_reader_name_macros(markdown)
     rendered = parser.render(_expand_color_tags(markdown, icon_config, icons), env)
     rendered = _COLOR_PLACEHOLDER.sub(
         lambda match: '<span style="color:#' + match.group(1) + '">',
@@ -211,6 +212,8 @@ def render_markdown(
         rendered = sanitize_html_fragment(rendered)
     for placeholder, icon_html in icons:
         rendered = rendered.replace(placeholder, icon_html)
+    for placeholder in reader_placeholders:
+        rendered = rendered.replace(placeholder, '<span data-reader-name>Reader</span>')
     for placeholder, kennel_html in env.get("_tingledoculate_kennels", []):
         rendered = rendered.replace(placeholder, kennel_html)
     return rendered
