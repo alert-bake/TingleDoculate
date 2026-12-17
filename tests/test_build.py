@@ -126,5 +126,47 @@ class BuildTests(unittest.TestCase):
             self.assertIn("&lt;span&gt;raw HTML&lt;/span&gt;", page)
 
 
+    def test_footer_navigation_is_configurable_and_keeps_nested_links(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            docs = root / "docs"
+            (docs / "api").mkdir(parents=True)
+            (docs / "index.md").write_text("# Home", encoding="utf-8")
+            (docs / "api" / "index.md").write_text("# API", encoding="utf-8")
+            config = root / "tingledoculate.toml"
+            config.write_text(
+                '[site]\\nsource = "docs"\\noutput = "site"\\n'
+                '[navigation]\\nposition = "footer"\\n',
+                encoding="utf-8",
+            )
+
+            build(root)
+            home = (root / "site" / "index.html").read_text(encoding="utf-8")
+            nested = (root / "site" / "api" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<body class="nav-footer">', home)
+            self.assertIn('<footer class="site-footer">', home)
+            self.assertIn('href="api/index.html"', home)
+            self.assertNotIn('<ul class="nav">', home.split('</aside>', 1)[0])
+            self.assertIn('href="../index.html"', nested)
+            self.assertIn('class="depth-1"', home)
+
+    def test_navigation_defaults_to_sidebar_and_invalid_position_falls_back(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            docs = root / "docs"
+            docs.mkdir()
+            (docs / "index.md").write_text("# Home", encoding="utf-8")
+            config = root / "tingledoculate.toml"
+            config.write_text(
+                '[site]\\nsource = "docs"\\noutput = "site"\\n'
+                '[navigation]\\nposition = "header"\\n',
+                encoding="utf-8",
+            )
+            build(root)
+            page = (root / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<body class="nav-sidebar">', page)
+            self.assertIn('<ul class="nav">', page)
+            self.assertNotIn('<footer class="site-footer">', page)
+
 if __name__ == "__main__":
     unittest.main()
