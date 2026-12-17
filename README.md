@@ -17,7 +17,7 @@ It is designed to keep the build pipeline understandable and the generated site 
 - HTMD color and icon tags, rendered as safe inline SVG
 - Kennels for rendered content blocks, starting with static Mermaid flowcharts
 - Pygments syntax highlighting with configurable styles
-- Filesystem-derived navigation
+- Filesystem-derived navigation, configurable in the sidebar or a full-width footer
 - Relative Markdown links rewritten to generated HTML pages
 - Client-side search index
 - Incremental page rendering
