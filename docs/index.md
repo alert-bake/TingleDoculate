@@ -411,6 +411,22 @@ Language guessing can occasionally guess incorrectly. Keep it disabled if predic
 
 Highlighting CSS is generated into `assets/tingledoculate.css`. Highlighting is local and does not require a browser-side highlighter, CDN, or JavaScript runtime dependency. Unknown or unlabeled code blocks remain ordinary escaped code.
 
+## Wiki header and reader names
+
+Every generated page has a full-width wiki header. It looks for `WikiBrand.png` in the documentation asset directory (`docs/assets/WikiBrand.png`) and copies it to `assets/WikiBrand.png`. If the image is missing or cannot load, the configured site title is shown instead. The header also includes a **Name yourself** control; this is a local display name, not an account.
+
+Visitors can choose a name in the current browser. TingleDoculate stores it in local storage under `tingledoculate-reader-name`. Names are trimmed and limited to 32 characters. Clearing the name restores the default `Reader` value. No account, password, server, or cross-device identity is involved.
+
+Use the `{{Reader.Name}}` macro in Markdown to display the visitor's name:
+
+```md
+Welcome, {{Reader.Name}}!
+
+{{Reader.Name}}, your expedition begins here.
+```
+
+The macro is expanded outside fenced and inline code. Its generated element is updated with `textContent`, so a chosen name is displayed as text rather than interpreted as HTML. If local storage is unavailable, the page continues to work with the default name.
+
 ## Navigation and page structure
 
 Every discovered Markdown file becomes a page. The source directory structure is reflected in the generated output structure.
