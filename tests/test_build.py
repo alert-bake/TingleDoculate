@@ -151,7 +151,8 @@ class BuildTests(unittest.TestCase):
             self.assertIn('data-reader-name-button', page)
             self.assertIn('<span data-reader-name>Reader</span>', page)
             self.assertIn('<code>{{Reader.Name}}</code>', page)
-            self.assertIn('tingledoculate-reader-name', page)
+            script = (root / 'site' / 'assets' / 'tingledoculate.js').read_text(encoding='utf-8')
+            self.assertIn('tingledoculate-reader-name', script)
             self.assertTrue((root / "site" / "assets" / "WikiBrand.png").is_file())
 
     def test_footer_navigation_is_configurable_and_keeps_nested_links(self):
