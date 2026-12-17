@@ -135,8 +135,8 @@ class BuildTests(unittest.TestCase):
             (docs / "api" / "index.md").write_text("# API", encoding="utf-8")
             config = root / "tingledoculate.toml"
             config.write_text(
-                '[site]\\nsource = "docs"\\noutput = "site"\\n'
-                '[navigation]\\nposition = "footer"\\n',
+                '[site]\nsource = "docs"\noutput = "site"\n'
+                '[navigation]\nposition = "footer"\n',
                 encoding="utf-8",
             )
 
@@ -158,8 +158,8 @@ class BuildTests(unittest.TestCase):
             (docs / "index.md").write_text("# Home", encoding="utf-8")
             config = root / "tingledoculate.toml"
             config.write_text(
-                '[site]\\nsource = "docs"\\noutput = "site"\\n'
-                '[navigation]\\nposition = "header"\\n',
+                '[site]\nsource = "docs"\noutput = "site"\n'
+                '[navigation]\nposition = "header"\n',
                 encoding="utf-8",
             )
             build(root)
