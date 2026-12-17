@@ -81,7 +81,7 @@ CSS = """\
 html[data-theme="light"]{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--link);text-decoration:none}a:hover{color:var(--link-hover);text-decoration:underline}.layout{min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr)}
+a{color:var(--link);text-decoration:none}a:hover{color:var(--link-hover);text-decoration:underline}.layout{min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr)}body.nav-footer{min-height:100vh;display:flex;flex-direction:column}body.nav-footer .layout{flex:1;min-height:0}.site-footer{padding:24px clamp(18px,5vw,64px);background:var(--panel);border-top:1px solid var(--line)}.site-footer-inner{width:min(1100px,100%);margin:0 auto}.site-footer h2{margin:0 0 12px;font-size:1rem;letter-spacing:0}.site-footer .nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 16px;margin:0}.site-footer .nav li{margin:0}.site-footer .nav a{padding:5px 8px}.site-footer .nav .depth-1{padding-left:22px}.site-footer .nav .depth-2{padding-left:36px}.site-footer .nav .depth-3{padding-left:50px}
 .sidebar{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 18px;background:var(--panel);border-right:1px solid var(--line)}
 .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:1.1rem;font-weight:750;overflow-wrap:anywhere;color:var(--text)}
 .theme-toggle{display:inline-grid;place-items:center;flex:0 0 auto;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel-raised);color:var(--text);cursor:pointer}
@@ -158,8 +158,13 @@ def render_page(
     navigation: list[dict[str, str]],
     output_path: PurePosixPath,
     theme_config: dict | None = None,
+    navigation_config: dict | None = None,
 ) -> str:
     theme_config = theme_config or {}
+    navigation_config = navigation_config or {}
+    nav_position = navigation_config.get("position", "sidebar")
+    if nav_position not in ("sidebar", "footer"):
+        nav_position = "sidebar"
     default_mode = theme_config.get("default_mode", "dark")
     if default_mode not in ("dark", "light"):
         default_mode = "dark"
@@ -193,7 +198,7 @@ def render_page(
     }})();
   </script>
 </head>
-<body>
+<body class="{'nav-footer' if nav_position == 'footer' else 'nav-sidebar'}">
   <div class="layout">
     <aside class="sidebar">
       <div class="brand-row">
@@ -206,10 +211,11 @@ def render_page(
       <p class="description">{escape(description)}</p>
       <input class="search" data-search data-root="{root_prefix}" data-index="{root_prefix}search-index.json" type="search" placeholder="Search documentation…" aria-label="Search documentation">
       <ul class="search-results" data-search-results aria-live="polite"></ul>
-      <ul class="nav">{nav}</ul>
+      {"" if nav_position == "footer" else f'<ul class="nav">{nav}</ul>'}
     </aside>
     <main><article>{body}</article></main>
   </div>
+  {f'<footer class="site-footer"><div class="site-footer-inner"><h2>Site map</h2><ul class="nav">{nav}</ul></div></footer>' if nav_position == "footer" else ""}
   <script src="{root_prefix}assets/tingledoculate.js" defer></script>
 </body>
 </html>
