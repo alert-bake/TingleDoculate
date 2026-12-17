@@ -27,6 +27,42 @@ _ICON_TAG = re.compile(r'<icon="([^"<>]+)"(?:\s+set="(lucide|material)")?\s*/?>'
 _INLINE_CODE = re.compile(r"(\x60+)(.+?)(\1)")
 
 
+_READER_NAME_MACRO = re.compile(r"\\{\\{\\s*Reader\\.Name\\s*\\}\\}")
+
+
+def _expand_reader_name_macros(markdown: str) -> tuple[str, list[str]]:
+    """Replace Reader.Name macros outside fenced and inline code with placeholders."""
+    output: list[str] = []
+    placeholders: list[str] = []
+    fence_char = ""
+    fence_size = 0
+    for line in markdown.splitlines(keepends=True):
+        stripped = line.lstrip()
+        fence = re.match(r"(?:\\|)?(\\x60{3,}|~{3,})", stripped)
+        if fence:
+            marker = fence.group(1)
+            if not fence_char:
+                fence_char, fence_size = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_size:
+                fence_char, fence_size = "", 0
+            output.append(line)
+            continue
+        if fence_char:
+            output.append(line)
+            continue
+        pieces = _INLINE_CODE.split(line)
+        for index, piece in enumerate(pieces):
+            if index % 4 in (1, 2, 3):
+                output.append(piece)
+                continue
+            def replace_macro(_match):
+                placeholder = f"TINGLEREADERNAME{len(placeholders)}END"
+                placeholders.append(placeholder)
+                return placeholder
+            output.append(_READER_NAME_MACRO.sub(replace_macro, piece))
+    return "".join(output), placeholders
+
+
 def _expand_color_tags(markdown: str, icon_config: dict | None = None, icons: list | None = None) -> str:
     """Replace HTMD color and icon tags with placeholders, skipping code."""
     output: list[str] = []
